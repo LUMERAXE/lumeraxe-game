@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Lumeraxe</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            max-height: 600px;
+            aspect-ratio: 4/3;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            border: 4px solid #34495e;
+            background-color: #2ecc71;
+            image-rendering: pixelated;
+            display: block;
+            cursor: pointer;
+        }
+        
+        #topHeader {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: none; 
+            align-items: center;
+            justify-content: space-between;
+            z-index: 15;
+            pointer-events: none;
+        }
+        #headerLeft {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+            position: relative;
+        }
+        .header-btn {
+            background: #34495e;
+            border: 2px solid #ffffff;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            padding: 6px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0px 3px 0px #1a252f;
+            font-size: 11px;
+            position: relative;
+        }
+        .header-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0px 2px 0px #1a252f;
+        }
+
+        .quest-alert-badge {
+            display: none;
+            position: absolute;
+            top: -12px;
+            right: -8px;
+            background: #f1c40f;
+            color: #000000;
+            font-weight: bold;
+            font-size: 14px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 18px;
+            border: 2px solid #ffffff;
+            animation: bounceAlert 0.6s infinite alternate;
+            box-shadow: 0px 2px 4px rgba(0,0,0,0.3);
+            z-index: 20;
+        }
+
+        @keyframes bounceAlert {
+            from { transform: translateY(0); }
+            to { transform: translateY(-4px); }
+        }
+
+        .xp-header-panel {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(52, 73, 94, 0.95);
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 2px solid #00ffcc;
+            text-shadow: 1px 1px 0px #000;
+            font-size: 13px;
+            pointer-events: auto;
+            cursor: pointer;
+            box-shadow: 0px 3px 0px #111;
+            transition: transform 0.1s;
+        }
+        .xp-header-panel:hover {
+            background: #2c3e50;
+            border-color: #f1c40f;
+        }
+        .xp-header-panel:active {
+            transform: translateY(2px);
+            box-shadow: 0px 1px 0px #111;
+        }
+        .xp-container {
+            width: 100px;
+            height: 10px;
+            background-color: #2c3e50;
+            border: 1px solid #ffffff;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        #xpBarFill {
+            width: 0%;
+            height: 100%;
+            background-color: #00ffcc;
+            transition: width 0.1s ease-out;
+        }
+
+        #ui {
+            position: absolute;
+            top: 55px; 
+            left: 10px;
+            text-shadow: 2px 2px 0px #000;
+            font-size: 14px;
+            pointer-events: none;
+            line-height: 1.4;
+            background: rgba(0,0,0,0.4);
+            padding: 8px;
+            border-radius: 4px;
+            display: none; 
+        }
+        .storage-status {
+            font-weight: bold;
+            color: #00ffcc;
+            margin-top: 5px;
+        }
+
+        .health-status {
+            font-weight: bold;
+            color: #ff4757;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .health-container {
+            width: 100px;
+            height: 12px;
+            background-color: #2c3e50;
+            border: 1px solid #ffffff;
+            border-radius: 2px;
+            overflow: hidden;
+            display: inline-block;
+        }
+        #healthBarFill {
+            width: 100%;
+            height: 100%;
+            background-color: #ff4757;
+            transition: width 0.1s ease-out;
+        }
+
+        #settingsMenu, #upgradeMenu, #questMenu, #clothingMenu, #levelStatsMenu, #depotMenu, #oreDepotMenu, #exchangeDepotMenu, #deathMenu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(44, 62, 80, 0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            z-index: 30;
+            box-sizing: border-box;
+            padding: 20px;
+        }
+        
+        #deathMenu {
+            background: rgba(192, 41, 43, 0.95);
+            z-index: 50;
+        }
+        #deathMenu h2 {
+            font-size: 42px;
+            color: #ffffff;
+            text-shadow: 3px 3px 0px #000;
+            margin: 0;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        #settingsMenu h2 {
+            margin: 0 0 10px 0;
+            color: #f1c40f;
+            font-size: 28px;
+            text-shadow: 2px 2px 0px #000;
+        }
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .volume-slider {
+            width: 220px;
+            cursor: pointer;
+            accent-color: #f1c40f;
+        }
+
+        #upgradeMenu h2 { color: #9b59b6; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #questMenu h2 { color: #d35400; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #clothingMenu h2 { color: #3498db; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #levelStatsMenu h2 { color: #00ffcc; font-size: 32px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #depotMenu h2 { color: #ba4a00; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #oreDepotMenu h2 { color: #95a5a6; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        #exchangeDepotMenu h2 { color: #00cec9; font-size: 28px; text-shadow: 2px 2px 0px #000; margin: 0; }
+        
+        .level-card {
+            background: #34495e;
+            border: 4px solid #00ffcc;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.4);
+        }
+        .giant-xp-container {
+            width: 100%;
+            height: 30px;
+            background-color: #1a252f;
+            border: 3px solid #ffffff;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 20px 0;
+            position: relative;
+        }
+        #giantXpBarFill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #00ced1, #00ffcc);
+            transition: width 0.3s ease;
+        }
+        #giantXpTextInside {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffffff;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        .shop-stats-panel {
+            background: #34495e;
+            border: 2px dashed #9b59b6;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.5;
+            width: 100%;
+            max-width: 460px;
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: inset 0px 0px 8px rgba(0,0,0,0.5);
+        }
+        .quest-box, .depot-box, .ore-depot-box, .exchange-depot-box {
+            background: #34495e;
+            border: 3px solid #e67e22;
+            padding: 20px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 460px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .depot-box { border-color: #ba4a00; }
+        .ore-depot-box { border-color: #7f8c8d; }
+        .exchange-depot-box { border-color: #00cec9; }
+        
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            max-width: 500px;
+            width: 100%;
+        }
+        .clothing-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            max-width: 520px;
+            width: 100%;
+            height: 320px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .upgrade-btn {
+            background: #8e44ad;
+            border: 3px solid #ffffff;
+            color: white;
+            padding: 12px 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0px 4px 0px #3e2723;
+            transition: transform 0.1s;
+        }
+        .clothing-btn {
+            padding: 8px 6px;
+            font-size: 13px;
+            border-radius: 6px;
+            box-shadow: 0px 3px 0px #222;
+        }
+        .upgrade-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0px 2px 0px #3e27 brown;
+        }
+        .upgrade-btn:disabled {
+            background: #7f8c8d !important;
+            border-color: #bdc3c7 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+            opacity: 0.6;
+            color: #d2d2d2 !important;
+        }
+        .btn-cost { color: #f1c40f; font-size: 13px; margin-top: 5px; }
+        .btn-cost.cant-afford { color: #e74c3c; } 
+        .btn-xp-reward { color: #00ffcc; font-size: 11px; margin-top: 2px; font-style: italic; }
+        
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: #e74c3c;
+            border: 3px solid #ffffff;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            box-shadow: 0px 4px 0px #7f2d2f;
+        }
+        .close-btn:active { transform: translateY(2px); box-shadow: 0px 2px 0px #7f2d2f; }
+
+        .search-bar {
+            width: 100%;
+            max-width: 510px;
+            padding: 8px 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            background: #2c3e50;
+            border: 3px solid #3498db;
+            color: white;
+            border-radius: 6px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .search-bar:focus { border-color: #f1c40f; }
+
+        #levelUpModal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 40;
+            box-sizing: border-box;
+        }
+        .modal-box {
+            background: #2c3e50;
+            border: 4px solid #f1c40f;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 20px #f1c40f;
+            max-width: 420px;
+            width: 85%;
+        }
+        .reward-panel {
+            background: #34495e;
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px dashed #f1c40f;
+            margin-bottom: 20px;
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #00ffcc;
+        }
+
+        .mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 160px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .mobile-btn {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.25);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            user-select: none;
+            touch-action: none;
+            pointer-events: auto;
+        }
+        #joystick-zone { bottom: 20px; left: 20px; width: 100px; height: 100px; }
+        #joystick-stick {
+            width: 40px; height: 40px; background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%; position: absolute; top: 27px; left: 27px; pointer-events: none;
+        }
+        #action-btn {
+            bottom: 30px; right: 30px; width: 80px; height: 80px;
+            background: rgba(231, 76, 60, 0.6); border-color: rgba(231, 76, 60, 0.8);
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div id="topHeader">
+        <div id="headerLeft">
+            <button id="settingsBtn" class="header-btn" onclick="openSettingsMenu()">⚙ SETTINGS</button>
+            <button id="shopBtn" class="header-btn" onclick="openUpgradeMenu()">⚒ UPGRADES</button>
+            <button id="questBtn" class="header-btn" onclick="openQuestMenu()">
+                📜 QUESTS
+                <div id="questAlert" class="quest-alert-badge">!</div>
+            </button>
+            <button id="clothingBtn" class="header-btn" onclick="openClothingMenu()">🏪 SHOPS</button>
+        </div>
+        <div class="xp-header-panel" id="xpTriggerBadge" onclick="openLevelStatsMenu()" title="Click to view level progress!">
+            <span>LVL: <strong id="xpLevelDisplay">1</strong></span>
+            <div class="xp-container">
+                <div id="xpBarFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui">
+        Coins: $<span id="coinsDisplay">0</span><br>
+        Diamonds: 💎<span id="diamondsDisplay">0</span><br>
+        <div class="storage-status">Bag Space: <span id="totalCargoDisplay">0</span> / <span id="capacityDisplay">15</span></div>
+        <div class="health-status">
+            HP: <span id="healthValueDisplay">100</span>
+            <div class="health-container">
+                <div id="healthBarFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="levelStatsMenu">
+        <button class="close-btn" onclick="closeLevelStatsMenu()">← BACK TO GAME</button>
+        <h2>LEVEL PROGRESSION</h2>
+        <div class="level-card">
+            <p style="font-size: 24px; margin: 0 0 10px 0;">Current Stage: <strong style="color:#00ffcc;">Level <span id="statLevelText">1</span></strong></p>
+            <p style="color: #bdc3c7; font-size: 14px; margin: 0;">Keep gathering resources and clearing quests to tier up!</p>
+            
+            <div class="giant-xp-container">
+                <div id="giantXpBarFill"></div>
+                <div id="giantXpTextInside">0 / 100 XP</div>
+            </div>
+
+            <p id="statRemainingText" style="font-size: 16px; color: #f1c40f; margin: 10px 0 0 0; font-weight: bold;">You need 100 more XP to level up!</p>
+        </div>
+    </div>
+
+    <div id="settingsMenu">
+        <h2>GAME SETTINGS</h2>
+        <div class="slider-container">
+            <label for="volumeSlider">Music Volume</label>
+            <input type="range" id="volumeSlider" class="volume-slider" min="0" max="0.5" step="0.02" value="0.16" oninput="changeVolumeScale(this.value)">
+        </div>
+        <button class="upgrade-btn" style="padding: 10px 25px; margin-top: 15px;" onclick="closeSettingsMenu()">CLOSE</button>
+    </div>
+
+    <div id="upgradeMenu">
+        <button class="close-btn" onclick="closeUpgradeMenu()">← BACK TO GAME</button>
+        <h2>COIN UPGRADE MARKET</h2>
+        
+        <div class="shop-stats-panel">
+            <strong>— YOUR GEAR PROFILE —</strong><br>
+            Axe Level: <span id="shopAxeDisplay">1</span> | 
+            Movement Speed: <span id="shopSpeedDisplay">3.00</span><br>
+            Storage Level: <span id="shopStorageDisplay">1</span> | 
+            Pickaxe Level: <span id="shopPickaxeDisplay">None</span>
+        </div>
+
+        <div class="upgrade-grid">
+            <button class="upgrade-btn" id="upAxeBtn" onclick="buyUpgrade('axe')">
+                <span>+Axe Power</span>
+                <span class="btn-cost" id="axeCostText">$100</span>
+                <span class="btn-xp-reward" id="axeXpText">Gives +30 XP</span>
+            </button>
+            <button class="upgrade-btn" id="upSpeedBtn" onclick="buyUpgrade('speed')">
+                <span>+Movement (+0.03)</span>
+                <span class="btn-cost" id="speedCostText">$50</span>
+                <span class="btn-xp-reward" id="speedXpText">Gives +20 XP</span>
+            </button>
+            <button class="upgrade-btn" id="upStorageBtn" onclick="buyUpgrade('storage')">
+                <span>+Storage</span>
+                <span class="btn-cost" id="storageCostText">$250</span>
+                <span class="btn-xp-reward" id="storageXpText">Gives +25 XP</span>
+            </button>
+            <button class="upgrade-btn" id="buyPickaxeBtn" onclick="buyUpgrade('pickaxe')">
+                <span id="pickaxeTitleText">Get Pickaxe</span>
+                <span class="btn-cost" id="pickaxeCostText">$1500</span>
+                <span class="btn-xp-reward" id="pickaxeXpText">+120 XP</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="questMenu">
+        <button class="close-btn" onclick="closeQuestMenu()">← BACK TO GAME</button>
+        <h2>QUEST HUSTLE</h2>
+        <div class="quest-box">
+            <p id="questDescription" style="font-size: 16px; margin: 0 0 15px 0;">No active quests right now!</p>
+            <p style="color: #f1c40f; font-weight: bold; font-size: 15px;">Rewards: <span id="questRewardsText">$0 & 0 XP</span></p>
+            <p id="questProgressText" style="color: #00ffcc; font-size: 14px; margin-top: 10px;">Progress: 0/0</p>
+            <button class="upgrade-btn" id="claimQuestBtn" onclick="claimQuestReward()" style="background: #27ae60; width: 100%; margin-top: 15px;">CLAIM REWARD</button>
+        </div>
+    </div>
+
+    <div id="depotMenu">
+        <button class="close-btn" onclick="closeDepotMenu()">← BACK TO GAME</button>
+        <h2>WOOD & STONE DEPOT</h2>
+        <div class="depot-box">
+            <p style="font-size: 16px; margin: 0 0 15px 0;">Trade inside the main surface warehouse hub.</p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="upgrade-btn" id="sellCargoDepotBtn" onclick="sellCargoDirectly()" style="background: #27ae60; width: 100%;">SELL WOOD & STONE CARGO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="oreDepotMenu">
+        <button class="close-btn" onclick="closeOreDepotMenu()">← BACK TO GAME</button>
+        <h2>MINERALS & ORE DEPOT</h2>
+        <div class="ore-depot-box">
+            <p style="font-size: 16px; margin: 0 0 15px 0;">Unload items extracted beneath surface rock strata.</p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="upgrade-btn" onclick="sellOreDirectly()" style="background: #16a085; width: 100%;">SELL IRON ORE, DIAMONDS ($1200) & BONES</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exchangeDepotMenu">
+        <button class="close-btn" onclick="closeExchangeDepotMenu()">← BACK TO GAME</button>
+        <h2>CURRENCY EXCHANGE STATION</h2>
+        <div class="exchange-depot-box">
+            <p style="font-size: 15px; margin: 0 0 20px 0; color: #bdc3c7;">Swap cash assets and premium gemstones at baseline market values.</p>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="upgrade-btn" id="buyDiamondExchBtn" onclick="exchangeCoinsForDiamond()" style="background: #2980b9; width: 100%;">
+                    <span>BUY DIAMOND WITH CASH</span>
+                    <span class="btn-cost" id="diamondExchBuyText">$1000 ➔ 💎1</span>
+                </button>
+                <button class="upgrade-btn" id="sellDiamondExchBtn" onclick="exchangeDiamondForCoins()" style="background: #16a085; width: 100%;">
+                    <span>LIQUIDATE DIAMOND FOR CASH</span>
+                    <span class="btn-cost" id="diamondExchSellText">💎1 ➔ $1000</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="clothingMenu">
+        <button class="close-btn" onclick="closeClothingMenu()">← BACK TO GAME</button>
+        <h2>DIAMOND SHOP & MARKET</h2>
+        
+        <input type="text" id="shopSearchInput" class="search-bar" placeholder="🔍 Search shop items..." oninput="filterShopItems()">
+
+        <div class="clothing-grid" id="shopItemsContainer">
+            <button class="upgrade-btn clothing-btn shop-item" data-name="juicy apple food apple" id="buyAppleBtn" style="background: #27ae60;" onclick="buyFood('apple')">
+                <span>🍎 Juicy Apple</span>
+                <span class="btn-cost" id="appleCostText">$20</span>
+                <span class="btn-xp-reward">Heals +20 HP</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="hearty steak food meat" id="buySteakBtn" style="background: #c0392b;" onclick="buyFood('steak')">
+                <span>🥩 Hearty Steak</span>
+                <span class="btn-cost" id="steakCostText">$50</span>
+                <span class="btn-xp-reward">Heals +60 HP</span>
+            </button>
+
+            <button class="upgrade-btn clothing-btn shop-item" data-name="diamond attire shirt suit outfit" id="shirtDiamondBtn" style="background:#00cec9; color: #000;" onclick="buyShirtWithDiamonds()">
+                <span>💎 Diamond Attire</span>
+                <span class="btn-cost" id="shirt-diamond-cost" style="color:#000; font-weight:bold;">💎500</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="red plaid shirt clothing flannel" id="shirtRedBtn" style="background:#c0392b;" onclick="buyShirt('red', 0)">
+                <span>Red Plaid</span>
+                <span class="btn-cost" id="shirt-red-cost">OWNED</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="blue flannel shirt clothing" id="shirtBlueBtn" style="background:#2980b9;" onclick="buyShirt('blue', 100)">
+                <span>Blue Flannel</span>
+                <span class="btn-cost" id="shirt-blue-cost">💎100</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="green hunter shirt clothing" id="shirtGreenBtn" style="background:#27ae60;" onclick="buyShirt('green', 115)">
+                <span>Green Hunter</span>
+                <span class="btn-cost" id="shirt-green-cost">💎115</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="safety orange shirt clothing neon" id="shirtOrangeBtn" style="background:#d35400;" onclick="buyShirt('orange', 130)">
+                <span>Safety Orange</span>
+                <span class="btn-cost" id="shirt-orange-cost">💎130</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="purple shadow shirt clothing" id="shirtPurpleBtn" style="background:#8e44ad;" onclick="buyShirt('purple', 150)">
+                <span>Purple Shadow</span>
+                <span class="btn-cost" id="shirt-purple-cost">💎150</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="gold tycoon shirt clothing luxury rich" id="shirtGoldBtn" style="background:#f1c40f; color:#000;" onclick="buyShirt('gold', 180)">
+                <span>Gold Tycoon</span>
+                <span class="btn-cost" id="shirt-gold-cost" style="color:#000; font-weight:bold;">💎180</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="neon blossom pink shirt clothing" id="shirtPinkBtn" style="background:#e84393;" onclick="buyShirt('pink', 220)">
+                <span>Neon Blossom</span>
+                <span class="btn-cost" id="shirt-pink-cost">💎220</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="cyber teal shirt clothing" id="shirtTealBtn" style="background:#00cec9;" onclick="buyShirt('teal', 260)">
+                <span>Cyber Teal</span>
+                <span class="btn-cost" id="shirt-teal-cost">💎260</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="frost white shirt clothing" id="shirtWhiteBtn" style="background:#dfe6e9; color:#000;" onclick="buyShirt('white', 300)">
+                <span>Frost White</span>
+                <span class="btn-cost" id="shirt-white-cost" style="color:#000;">💎300</span>
+            </button>
+            <button class="upgrade-btn clothing-btn shop-item" data-name="midnight onyx black shirt clothing dark" id="shirtBlackBtn" style="background:#2d3436;" onclick="buyShirt('black', 400)">
+                <span>Midnight Onyx</span>
+                <span class="btn-cost" id="shirt-black-cost">💎400</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="levelUpModal">
+        <div class="modal-box">
+            <h2 style="color: #f1c40f; margin: 0 0 10px 0; font-size: 32px; text-shadow: 2px 2px #000;">LEVEL UP!</h2>
+            <p style="font-size: 20px; margin: 10px 0;">You advanced to Milestone <strong>Level <span id="popLvl">2</span></strong>!</p>
+            <div class="reward-panel">
+                <strong>⚡ COLLECTED REWARDS:</strong><br>
+                • Financial Cash Bonus: <span style="color:#f1c40f;">+$<span id="popCash">100</span></span><br>
+                • Advanced Biome Yields Unlocked!<br>
+                • Maximum stamina and harvest efficiencies expanded.
+            </div>
+            <button class="upgrade-btn" style="background: #27ae60; padding: 12px 35px; margin: 0 auto; width: auto; box-shadow: 0px 4px 0px #1e6b3c;" onclick="closeLevelUpModal()">AWESOME!</button>
+        </div>
+    </div>
+
+    <div id="deathMenu">
+        <h2>YOU DIED!</h2>
+        <p style="font-size: 18px; text-shadow: 1px 1px 2px #000; text-align: center; max-width: 400px;">
+            Your health reached zero from tree splinters. Eat food from the Diamond Shop to stay alive!
+        </p>
+        <button class="upgrade-btn" style="background: #27ae60; padding: 15px 40px; font-size: 18px; box-shadow: 0px 4px 0px #196f3d;" onclick="respawnPlayer()">RESPAWN</button>
+    </div>
+
+    <div class="mobile-controls" id="mobileControlsContainer">
+        <div id="joystick-zone" class="mobile-btn">
+            <div id="joystick-stick"></div>
+        </div>
+        <div id="action-btn" class="mobile-btn">ACTION</div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const STATE_TITLE = 0;
+const STATE_PLAYING = 1;
+let currentGameState = STATE_TITLE;
+let flashTimer = 0;
+let menuOpen = false;
+let isLevelUpActive = false;
+let isDead = false;
+
+const player = {
+    x: 0, y: 120, 
+    w: 36, h: 50, 
+    speedLvl: 1,
+    moveSpeed: 3.0, 
+    axeLvl: 1,      
+    storageLvl: 1,
+    pickaxeLvl: 0,  
+    coins: 1500, 
+    diamonds: 0, 
+    health: 100,
+    maxHealth: 100,
+    level: 1,
+    xp: 0,
+    xpNeeded: 100,
+    dir: 'down',
+    moving: false,
+    animFrame: 0,
+    animTimer: 0,
+    inventory: { normalWood: 0, autumnWood: 0, palmWood: 0, stone: 0, bones: 0, ironOre: 0, diamondItem: 0 },
+    shirtColor: 'red',
+    ownedShirts: ['red'],
+    toolSwingTimer: 0,
+    toolSwingType: null 
+};
+
+const shirtColorMap = {
+    'red': '#c0392b', 'blue': '#2980b9', 'green': '#27ae60', 'orange': '#d35400',
+    'purple': '#8e44ad', 'gold': '#f1c40f', 'pink': '#e84393', 'teal': '#00cec9',
+    'white': '#dfe6e9', 'black': '#1e272e', 'diamond': '#74b9ff'
+};
+
+const camera = { x: 0, y: 0 };
+let floatingTexts = [];
+
+const CHUNK_SIZE = 1200; 
+let chunks = {}; 
+let staticTradingDepot = { x: 80, y: 80, w: 120, h: 100 }; 
+let staticOreDepot = { x: 300, y: 80, w: 130, h: 100 }; 
+let staticExchangeDepot = { x: 540, y: 80, w: 120, h: 100 }; 
+
+function getChunkCoords(x, y) {
+    return {
+        cx: Math.floor(x / CHUNK_SIZE),
+        cy: Math.floor(y / CHUNK_SIZE)
+    };
+}
+
+function getBiomeAtChunk(cx, cy) {
+    if (cx === 0 && cy === 0) return 'forest'; 
+    let seed = Math.sin(cx * 12.9898 + cy * 78.233) * 43758.5453;
+    let r = seed - Math.floor(seed);
+    if (r < 0.4) return 'forest';
+    if (r < 0.75) return 'autumn';
+    return 'desert';
+}
+
+function loadAndGenerateChunksAroundPlayer() {
+    let pChunk = getChunkCoords(player.x, player.y);
+    for (let oX = -1; oX <= 1; oX++) {
+        for (let oY = -1; oY <= 1; oY++) {
+            let cx = pChunk.cx + oX;
+            let cy = pChunk.cy + oY;
+            let key = `${cx},${cy}`;
+            if (!chunks[key]) {
+                chunks[key] = generateChunkData(cx, cy);
+            }
+        }
+    }
+}
+
+function generateChunkData(cx, cy) {
+    let biome = getBiomeAtChunk(cx, cy);
+    let resources = [];
+    
+    let density = 15 + Math.floor(Math.random() * 10);
+    for (let i = 0; i < density; i++) {
+        let rx = cx * CHUNK_SIZE + Math.random() * (CHUNK_SIZE - 60) + 30;
+        let ry = cy * CHUNK_SIZE + Math.random() * (CHUNK_SIZE - 60) + 30;
+        
+        if (cx === 0 && cy === 0 && rx < 720 && ry < 280) continue; 
+
+        let type = 'normalWood';
+        if (biome === 'forest') type = Math.random() > 0.3 ? 'normalWood' : 'stone';
+        else if (biome === 'autumn') type = Math.random() > 0.3 ? 'autumnWood' : 'stone';
+        else if (biome === 'desert') type = Math.random() > 0.4 ? 'palmWood' : 'bones';
+
+        resources.push({ type, x: rx, y: ry, w: 40, h: 40, hp: 3, maxHp: 3 });
+    }
+    return { biome, resources };
+}
+
+let currentQuest = null;
+const questPool = [
+    { type: 'wood', target: 5, desc: 'Chop 5 Normal Logs', rewardCoins: 30, rewardXp: 40 },
+    { type: 'stone', target: 4, desc: 'Mine 4 Stone Rocks', rewardCoins: 45, rewardXp: 50 },
+    { type: 'autumn', target: 3, desc: 'Gather 3 Autumn Logs', rewardCoins: 60, rewardXp: 65 }
+];
+
+let audioCtx = null; let masterGainNode = null; let trackSequenceTimer = null; let currentTrackStep = 0; let baseVolumeLevel = 0.16;
+const chordProgressions = [
+    [261.63, 329.63, 392.00, 523.25, 392.00, 329.63], 
+    [349.23, 440.00, 523.25, 698.46, 523.25, 440.00], 
+    [293.66, 349.23, 440.00, 587.33, 440.00, 349.23]  
+];
+let currentProgressionIndex = 0;
+
+function initAudioSystem() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGainNode = audioCtx.createGain();
+    masterGainNode.gain.setValueAtTime(baseVolumeLevel, audioCtx.currentTime);
+    masterGainNode.connect(audioCtx.destination);
+    executeTrackScheduler();
+}
+
+function executeTrackScheduler() {
+    trackSequenceTimer = setInterval(() => {
+        if (currentGameState !== STATE_PLAYING || (menuOpen && !isLevelUpActive) || isDead) return; 
+        try {
+            let activeChord = chordProgressions[currentProgressionIndex];
+            let noteToPlay = activeChord[currentTrackStep % activeChord.length];
+            let osc = audioCtx.createOscillator(); let env = audioCtx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(noteToPlay, audioCtx.currentTime);
+            env.gain.setValueAtTime(0.10, audioCtx.currentTime); env.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+            osc.connect(env); env.connect(masterGainNode); osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+            
+            if (currentTrackStep % 4 === 0) {
+                let kOsc = audioCtx.createOscillator(); let kGain = audioCtx.createGain();
+                kOsc.frequency.setValueAtTime(110, audioCtx.currentTime); kOsc.frequency.exponentialRampToValueAtTime(25, audioCtx.currentTime + 0.12);
+                kGain.gain.setValueAtTime(0.25, audioCtx.currentTime); kGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                kOsc.connect(kGain); kGain.connect(masterGainNode); kOsc.start(); kOsc.stop(audioCtx.currentTime + 0.12);
+            }
+            currentTrackStep++;
+            if (currentTrackStep >= 16) {
+                currentTrackStep = 0;
+                currentProgressionIndex = (currentProgressionIndex + 1) % chordProgressions.length;
+            }
+        } catch(e){}
+    }, 220);
+}
+
+function playSound(freq, duration, type='square', volume = 0.04) {
+    if (!audioCtx) return;
+    try {
+        let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(masterGainNode); osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch(e){}
+}
+
+function changeVolumeScale(value) {
+    baseVolumeLevel = parseFloat(value);
+    if (masterGainNode) masterGainNode.gain.setValueAtTime(baseVolumeLevel, audioCtx.currentTime);
+}
+
+const keys = {};
+window.addEventListener('keydown', e => {
+    if (document.activeElement === document.getElementById('shopSearchInput')) return;
+    keys[e.key.toLowerCase()] = true;
+    if (currentGameState === STATE_TITLE) {
+        currentGameState = STATE_PLAYING;
+        initAudioSystem();
+        initUIElements();
+    }
+    if ((e.key === ' ' || e.key.toLowerCase() === 'e') && !isDead) performHarvestAction();
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let joystickActive = false;
+let joystickStart = { x: 0, y: 0 };
+let joystickMove = { x: 0, y: 0 };
+
+const jZone = document.getElementById('joystick-zone');
+const jStick = document.getElementById('joystick-stick');
+
+if ('ontouchstart' in window) {
+    document.getElementById('mobileControlsContainer').style.display = 'block';
+}
+
+jZone.addEventListener('touchstart', e => {
+    if (isDead) return;
+    joystickActive = true;
+    const t = e.touches[0];
+    joystickStart = { x: t.clientX, y: t.clientY };
+});
+window.addEventListener('touchmove', e => {
+    if (!joystickActive || isDead) return;
+    const t = e.touches[0];
+    let dx = t.clientX - joystickStart.x;
+    let dy = t.clientY - joystickStart.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist > 40) { dx = (dx/dist)*40; dy = (dy/dist)*40; }
+    joystickMove = { x: dx, y: dy };
+    jStick.style.transform = `translate(${dx}px, ${dy}px)`;
+});
+window.addEventListener('touchend', () => {
+    joystickActive = false;
+    joystickMove = { x: 0, y: 0 };
+    jStick.style.transform = 'translate(0px, 0px)';
+});
+document.getElementById('action-btn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (currentGameState === STATE_TITLE) {
+        currentGameState = STATE_PLAYING;
+        initAudioSystem();
+        initUIElements();
+    } else if (!isDead) {
+        performHarvestAction();
+    }
+});
+
+function getCapacity() { return player.storageLvl * 15; }
+
+function getTotalInventoryCount() {
+    return player.inventory.normalWood + 
+           player.inventory.autumnWood + 
+           player.inventory.palmWood + 
+           player.inventory.stone + 
+           player.inventory.bones +
+           player.inventory.ironOre +
+           (player.inventory.diamondItem || 0);
+}
+
+function filterShopItems() {
+    const query = document.getElementById('shopSearchInput').value.toLowerCase();
+    const items = document.querySelectorAll('.shop-item');
+    items.forEach(item => {
+        const keywords = item.getAttribute('data-name').toLowerCase();
+        if (keywords.includes(query)) item.style.display = 'flex';
+        else item.style.display = 'none';
+    });
+}
+
+function isBagFull() { return getTotalInventoryCount() >= getCapacity(); }
+
+function sellCargoDirectly() {
+    let totalGain = (player.inventory.normalWood * 4) + 
+                    (player.inventory.autumnWood * 8) + 
+                    (player.inventory.palmWood * 15) + 
+                    (player.inventory.stone * 6);
+    
+    if (totalGain > 0) {
+        player.coins += totalGain;
+        createFloatingText(`+$${totalGain} Handled Wood/Stone!`, player.x, player.y - 20, '#f1c40f');
+        playSound(587.33, 0.15, 'triangle', 0.15);
+        player.inventory.normalWood = 0;
+        player.inventory.autumnWood = 0;
+        player.inventory.palmWood = 0;
+        player.inventory.stone = 0;
+        updateUISidebar();
+    } else {
+        createFloatingText("No Wood/Stone to Sell!", player.x, player.y - 20, '#e74c3c');
+    }
+}
+
+function sellOreDirectly() {
+    let diaCount = player.inventory.diamondItem || 0;
+    let totalGain = (player.inventory.ironOre * 316) + (player.inventory.bones * 20) + (diaCount * 1200);
+    if (totalGain > 0) {
+        player.coins += totalGain;
+        createFloatingText(`+$${totalGain} Minerals Unloaded!`, player.x, player.y - 20, '#16a085');
+        playSound(659.25, 0.18, 'sine', 0.15);
+        player.inventory.ironOre = 0;
+        player.inventory.bones = 0;
+        player.inventory.diamondItem = 0;
+        updateUISidebar();
+    } else {
+        createFloatingText("No Ore/Bones/Diamonds inside bag!", player.x, player.y - 20, '#e74c3c');
+    }
+}
+
+function exchangeCoinsForDiamond() {
+    if (player.coins >= 1000) {
+        player.coins -= 1000;
+        player.diamonds += 1;
+        createFloatingText("+1 Diamond! 💎", player.x, player.y - 20, '#74b9ff');
+        playSound(659.25, 0.2, 'sine', 0.15);
+        updateUISidebar();
+    } else {
+        createFloatingText("Need $1000 Coins!", player.x, player.y - 20, '#e74c3c');
+    }
+}
+
+function exchangeDiamondForCoins() {
+    if (player.diamonds >= 1) {
+        player.diamonds -= 1;
+        player.coins += 1000;
+        createFloatingText("+$1000 Cash! 💵", player.x, player.y - 20, '#2ecc71');
+        playSound(523.25, 0.18, 'sine', 0.15);
+        updateUISidebar();
+    } else {
+        createFloatingText("No Diamonds to liquidate!", player.x, player.y - 20, '#e74c3c');
+    }
+}
+
+function triggerPlayerDeath() {
+    isDead = true; joystickActive = false; joystickMove = { x: 0, y: 0 };
+    document.getElementById("upgradeMenu").style.display = "none";
+    document.getElementById("questMenu").style.display = "none";
+    document.getElementById("clothingMenu").style.display = "none";
+    document.getElementById("levelStatsMenu").style.display = "none";
+    document.getElementById("depotMenu").style.display = "none";
+    document.getElementById("oreDepotMenu").style.display = "none";
+    document.getElementById("exchangeDepotMenu").style.display = "none";
+    document.getElementById("settingsMenu").style.display = "none";
+    document.getElementById("levelUpModal").style.display = "none";
+    document.getElementById("deathMenu").style.display = "flex";
+    playSound(150, 0.8, 'sawtooth', 0.3);
+}
+
+function respawnPlayer() {
+    isDead = false; menuOpen = false; player.health = player.maxHealth; player.x = 0; player.y = 120;
+    player.inventory = { normalWood: 0, autumnWood: 0, palmWood: 0, stone: 0, bones: 0, ironOre: 0, diamondItem: 0 };
+    document.getElementById("deathMenu").style.display = "none";
+    createFloatingText("Respawned safely!", player.x, player.y - 25, '#2ecc71');
+    playSound(440, 0.3, 'sine', 0.15);
+    updateUISidebar();
+}
+
+function performHarvestAction() {
+    if (menuOpen || currentGameState !== STATE_PLAYING || isDead) return;
+    
+    if (player.x + player.w >= staticTradingDepot.x && player.x <= staticTradingDepot.x + staticTradingDepot.w &&
+        player.y + player.h >= staticTradingDepot.y && player.y <= staticTradingDepot.y + staticTradingDepot.h) {
+        openDepotMenu();
+        return;
+    }
+
+    if (player.x + player.w >= staticOreDepot.x && player.x <= staticOreDepot.x + staticOreDepot.w &&
+        player.y + player.h >= staticOreDepot.y && player.y <= staticOreDepot.y + staticOreDepot.h) {
+        openOreDepotMenu();
+        return;
+    }
+
+    if (player.x + player.w >= staticExchangeDepot.x && player.x <= staticExchangeDepot.x + staticExchangeDepot.w &&
+        player.y + player.h >= staticExchangeDepot.y && player.y <= staticExchangeDepot.y + staticExchangeDepot.h) {
+        openExchangeDepotMenu();
+        return;
+    }
+
+    let pChunk = getChunkCoords(player.x, player.y);
+    for (let oX = -1; oX <= 1; oX++) {
+        for (let oY = -1; oY <= 1; oY++) {
+            let chunk = chunks[`${pChunk.cx + oX},${pChunk.cy + oY}`];
+            if (!chunk) continue;
+            
+            for (let res of chunk.resources) {
+                let dx = (player.x + player.w/2) - res.x;
+                let dy = (player.y + player.h/2) - res.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 65) {
+                    let isWood = res.type.includes('Wood');
+                    let isIron = res.type === 'ironOre';
+                    let isDiamondVein = res.type === 'diamondVein';
+                    
+                    if ((res.type === 'autumnWood' && player.axeLvl < 2) || (res.type === 'palmWood' && player.axeLvl < 3)) {
+                        createFloatingText("Upgrade Axe Level!", res.x, res.y, "#e74c3c");
+                        playSound(150, 0.2, 'sawtooth', 0.1);
+                        return;
+                    }
+                    if (res.type === 'stone' && player.pickaxeLvl < 1) {
+                        createFloatingText("Requires Pickaxe Lvl 1!", res.x, res.y, "#e74c3c");
+                        playSound(150, 0.2, 'sawtooth', 0.1);
+                        return;
+                    }
+                    if (isIron && player.pickaxeLvl < 5) {
+                        createFloatingText("Requires Pickaxe Lvl 5!", res.x, res.y, "#e74c3c");
+                        playSound(150, 0.2, 'sawtooth', 0.1);
+                        return;
+                    }
+                    if (isDiamondVein && player.pickaxeLvl < 6) {
+                        createFloatingText("Requires Pickaxe Lvl 6!", res.x, res.y, "#e74c3c");
+                        playSound(150, 0.2, 'sawtooth', 0.1);
+                        return;
+                    }
+                    if (res.type === 'bones' && player.pickaxeLvl < 2) {
+                        createFloatingText("Requires Pickaxe Lvl 2!", res.x, res.y, "#e74c3c");
+                        playSound(150, 0.2, 'sawtooth', 0.1);
+                        return;
+                    }
+
+                    if (isBagFull()) { createFloatingText("Bag Fully Packed!", res.x, res.y, "#e74c3c"); return; }
+
+                    player.toolSwingTimer = 14; 
+                    player.toolSwingType = isWood ? 'axe' : 'pickaxe';
+
+                    let dmg = isWood ? player.axeLvl : Math.max(1, player.pickaxeLvl);
+                    res.hp -= dmg;
+                    playSound(isWood ? 180 : 240, 0.05, 'triangle', 0.03);
+
+                    if (isWood && Math.random() < 0.02) {
+                        player.health = Math.max(0, player.health - 7);
+                        createFloatingText("Ouch! Splinter! -7 HP 🪵", player.x, player.y - 30, "#ff4757");
+                        playSound(120, 0.2, 'sawtooth', 0.12);
+                        if (player.health <= 0) { triggerPlayerDeath(); return; }
+                    }
+                    
+                    if (res.hp <= 0) {
+                        if (res.type === 'normalWood') { player.inventory.normalWood++; if(currentQuest?.type==='wood') currentQuest.progress++; }
+                        if (res.type === 'autumnWood') { player.inventory.autumnWood++; if(currentQuest?.type==='autumn') currentQuest.progress++; }
+                        if (res.type === 'palmWood') player.inventory.palmWood++;
+                        if (res.type === 'stone') { player.inventory.stone++; if(currentQuest?.type==='stone') currentQuest.progress++; }
+                        if (res.type === 'ironOre') player.inventory.ironOre++;
+                        if (res.type === 'bones') player.inventory.bones++;
+                        if (res.type === 'diamondVein') {
+                            player.inventory.diamondItem = (player.inventory.diamondItem || 0) + 1;
+                        }
+
+                        createFloatingText("+1 Gathered!", res.x, res.y - 15, "#00ffcc");
+                        awardXPEngine(isDiamondVein ? 120 : isIron ? 45 : 15);
+                        
+                        res.x = (pChunk.cx + oX) * CHUNK_SIZE + Math.random() * (CHUNK_SIZE - 60) + 30;
+                        res.y = (pChunk.cy + oY) * CHUNK_SIZE + Math.random() * (CHUNK_SIZE - 60) + 30;
+                        
+                        // Spawn logic generation roll
+                        if (res.type === 'stone' || res.type === 'ironOre' || res.type === 'diamondVein') {
+                            let spawnedCustomNode = false;
+                            
+                            // Compounding Diamond Spawn validation framework
+                            if (player.level >= 25) {
+                                let bonusLvls = player.level - 25;
+                                let diamondChance = 0.01 + (bonusLvls * 0.01);
+                                if (player.level > 50) diamondChance = 0.26; // Caps logically as requested up to 50
+                                
+                                if (Math.random() <= diamondChance) {
+                                    res.type = 'diamondVein';
+                                    res.hp = 20 + (player.level * 3);
+                                    res.maxHp = res.hp;
+                                    spawnedCustomNode = true;
+                                }
+                            }
+                            
+                            if (!spawnedCustomNode) {
+                                if (player.pickaxeLvl >= 5) {
+                                    let ironChance = 0.01 + ((player.pickaxeLvl - 5) * 0.01); 
+                                    if (Math.random() <= ironChance) {
+                                        res.type = 'ironOre';
+                                        res.hp = 12 + (player.level * 2);
+                                        res.maxHp = res.hp;
+                                    } else {
+                                        res.type = 'stone';
+                                        res.hp = 3 + (player.level * 2);
+                                        res.maxHp = res.hp;
+                                    }
+                                } else {
+                                    res.type = 'stone';
+                                    res.hp = 3 + (player.level * 2);
+                                    res.maxHp = res.hp;
+                                }
+                            }
+                        } else {
+                            res.hp = res.maxHp + (player.level * 2); 
+                        }
+                    } else {
+                        createFloatingText(`-${dmg}!`, res.x, res.y, "#ffffff");
+                    }
+                    updateUISidebar();
+                    return;
+                }
+            }
+        }
+    }
+}
+
+function awardXPEngine(amount) {
+    player.xp += amount;
+    if (player.xp >= player.xpNeeded) {
+        player.xp -= player.xpNeeded;
+        player.level++;
+        player.xpNeeded = Math.floor(player.xpNeeded * 1.4);
+        player.coins += player.level * 50; 
+        
+        document.getElementById('popLvl').innerText = player.level;
+        document.getElementById('popCash').innerText = player.level * 50;
+        document.getElementById('levelUpModal').style.display = 'flex';
+        isLevelUpActive = true;
+        playSound(880, 0.4, 'triangle', 0.15);
+    }
+    updateUISidebar();
+}
+
+function createFloatingText(txt, x, y, color) {
+    floatingTexts.push({ txt, x, y, color, timer: 45 });
+}
+
+function initUIElements() {
+    document.getElementById("topHeader").style.display = "flex";
+    document.getElementById("ui").style.display = "block";
+    loadAndGenerateChunksAroundPlayer();
+    generateNewQuest();
+    updateUISidebar();
+}
+
+function updateUISidebar() {
+    document.getElementById("coinsDisplay").innerText = player.coins;
+    document.getElementById("diamondsDisplay").innerText = player.diamonds;
+    
+    document.getElementById("healthValueDisplay").innerText = player.health;
+    let healthPct = (player.health / player.maxHealth) * 100;
+    document.getElementById("healthBarFill").style.width = `${healthPct}%`;
+
+    let combinedCount = getTotalInventoryCount();
+    let maxCap = getCapacity();
+    document.getElementById("totalCargoDisplay").innerText = combinedCount;
+    document.getElementById("capacityDisplay").innerText = maxCap;
+
+    document.getElementById("xpLevelDisplay").innerText = player.level;
+    let pct = (player.xp / player.xpNeeded) * 100;
+    document.getElementById("xpBarFill").style.width = `${pct}%`;
+    
+    document.getElementById("statLevelText").innerText = player.level;
+    document.getElementById("giantXpBarFill").style.width = `${pct}%`;
+    document.getElementById("giantXpTextInside").innerText = `${player.xp} / ${player.xpNeeded} XP`;
+    document.getElementById("statRemainingText").innerText = `You need ${player.xpNeeded - player.xp} more XP to level up!`;
+
+    document.getElementById("shopAxeDisplay").innerText = player.axeLvl;
+    document.getElementById("shopSpeedDisplay").innerText = player.moveSpeed.toFixed(2);
+    document.getElementById("shopStorageDisplay").innerText = player.storageLvl;
+    document.getElementById("shopPickaxeDisplay").innerText = player.pickaxeLvl > 0 ? `Level ${player.pickaxeLvl}` : "None";
+
+    let axeCost = player.axeLvl * 100;
+    let speedCost = player.speedLvl * 50;
+    let storageCost = player.storageLvl * 250; 
+    let pickaxeCost = player.pickaxeLvl > 0 ? (player.pickaxeLvl * 1500) : 1500;
+
+    let upAxeBtn = document.getElementById("upAxeBtn");
+    let axeCostLabel = document.getElementById("axeCostText");
+    let axeXpText = document.getElementById("axeXpText");
+    
+    // MAX LEVEL CAP ENTIRELY REMOVED HERE AS REQUESTED
+    axeCostLabel.innerText = `$${axeCost}`;
+    axeXpText.innerText = `Gives +${30 * player.axeLvl} XP`;
+    if (player.coins < axeCost) { upAxeBtn.disabled = true; axeCostLabel.classList.add("cant-afford"); }
+    else { upAxeBtn.disabled = false; axeCostLabel.classList.remove("cant-afford"); }
+
+    let upSpeedBtn = document.getElementById("upSpeedBtn");
+    let speedCostLabel = document.getElementById("speedCostText");
+    speedCostLabel.innerText = `$${speedCost}`;
+    if (player.coins < speedCost) { upSpeedBtn.disabled = true; speedCostLabel.classList.add("cant-afford"); }
+    else { upSpeedBtn.disabled = false; speedCostLabel.classList.remove("cant-afford"); }
+
+    let upStorageBtn = document.getElementById("upStorageBtn");
+    let storageCostLabel = document.getElementById("storageCostText");
+    storageCostLabel.innerText = `$${storageCost}`;
+    if (player.coins < storageCost) { upStorageBtn.disabled = true; storageCostLabel.classList.add("cant-afford"); }
+    else { upStorageBtn.disabled = false; storageCostLabel.classList.remove("cant-afford"); }
+    
+    let buyPickaxeBtn = document.getElementById("buyPickaxeBtn");
+    let pickaxeCostLabel = document.getElementById("pickaxeCostText");
+    let pickaxeTitleLabel = document.getElementById("pickaxeTitleText");
+    let pickaxeXpLabel = document.getElementById("pickaxeXpText");
+
+    pickaxeTitleLabel.innerText = player.pickaxeLvl > 0 ? "+Pickaxe Power" : "Get Pickaxe";
+    pickaxeCostLabel.innerText = `$${pickaxeCost}`;
+    pickaxeXpLabel.innerText = `+${player.pickaxeLvl > 0 ? 60 * player.pickaxeLvl : 120} XP`;
+    if (player.coins < pickaxeCost) { buyPickaxeBtn.disabled = true; pickaxeCostLabel.classList.add("cant-afford"); }
+    else { buyPickaxeBtn.disabled = false; pickaxeCostLabel.classList.remove("cant-afford"); }
+
+    let buyDiamondExchBtn = document.getElementById("buyDiamondExchBtn");
+    if (player.coins < 1000) { buyDiamondExchBtn.disabled = true; document.getElementById("diamondExchBuyText").classList.add("cant-afford"); }
+    else { buyDiamondExchBtn.disabled = false; document.getElementById("diamondExchBuyText").classList.remove("cant-afford"); }
+
+    let sellDiamondExchBtn = document.getElementById("sellDiamondExchBtn");
+    if (player.diamonds < 1) { sellDiamondExchBtn.disabled = true; document.getElementById("diamondExchSellText").classList.add("cant-afford"); }
+    else { sellDiamondExchBtn.disabled = false; document.getElementById("diamondExchSellText").classList.remove("cant-afford"); }
+
+    document.getElementById("buyAppleBtn").disabled = (player.coins < 20);
+    document.getElementById("buySteakBtn").disabled = (player.coins < 50);
+
+    updateShirtAffordability('red', 0, document.getElementById("shirtRedBtn"));
+    updateShirtAffordability('blue', 100, document.getElementById("shirtBlueBtn"));
+    updateShirtAffordability('green', 115, document.getElementById("shirtGreenBtn"));
+    updateShirtAffordability('orange', 130, document.getElementById("shirtOrangeBtn"));
+    updateShirtAffordability('purple', 150, document.getElementById("shirtPurpleBtn"));
+    updateShirtAffordability('gold', 180, document.getElementById("shirtGoldBtn"));
+    updateShirtAffordability('pink', 220, document.getElementById("shirtPinkBtn"));
+    updateShirtAffordability('teal', 260, document.getElementById("shirtTealBtn"));
+    updateShirtAffordability('white', 300, document.getElementById("shirtWhiteBtn"));
+    updateShirtAffordability('black', 400, document.getElementById("shirtBlackBtn"));
+
+    let dShirtBtn = document.getElementById("shirtDiamondBtn");
+    let dShirtCost = document.getElementById("shirt-diamond-cost");
+    if (player.shirtColor === 'diamond') { dShirtCost.innerText = "EQUIPPED"; dShirtBtn.disabled = false; }
+    else if (player.ownedShirts.includes('diamond')) { dShirtCost.innerText = "EQUIP"; dShirtBtn.disabled = false; }
+    else { dShirtCost.innerText = "💎500"; dShirtBtn.disabled = (player.diamonds < 500); }
+
+    if (currentQuest) {
+        document.getElementById("questDescription").innerText = currentQuest.desc;
+        document.getElementById("questRewardsText").innerText = `$${currentQuest.rewardCoins} & ${currentQuest.rewardXp} XP`;
+        document.getElementById("questProgressText").innerText = `Progress: ${currentQuest.progress} / ${currentQuest.target}`;
+        const isFinished = currentQuest.progress >= currentQuest.target;
+        document.getElementById("claimQuestBtn").disabled = !isFinished;
+        document.getElementById("questAlert").style.display = isFinished ? "block" : "none";
+    }
+}
+
+function updateShirtAffordability(color, diamondCost, element) {
+    if (!element) return;
+    let label = document.getElementById(`shirt-${color}-cost`);
+    if (player.shirtColor === color) { label.innerText = "EQUIPPED"; element.disabled = false; }
+    else if (player.ownedShirts.includes(color)) { label.innerText = "EQUIP"; element.disabled = false; }
+    else {
+        label.innerText = `💎${diamondCost}`;
+        if (player.diamonds < diamondCost) { element.disabled = true; label.classList.add("cant-afford"); }
+        else { element.disabled = false; label.classList.remove("cant-afford"); }
+    }
+}
+
+function buyShirtWithDiamonds() {
+    if (player.ownedShirts.includes('diamond')) { player.shirtColor = 'diamond'; playSound(440, 0.1, 'sine', 0.1); }
+    else if (player.diamonds >= 500) { player.diamonds -= 500; player.ownedShirts.push('diamond'); player.shirtColor = 'diamond'; playSound(523.25, 0.2, 'triangle', 0.15); }
+    updateUISidebar();
+}
+
+function openUpgradeMenu() { if (isDead) return; menuOpen = true; document.getElementById("upgradeMenu").style.display = "flex"; updateUISidebar(); }
+defineGlobalModalHandlers();
+function defineGlobalModalHandlers() {
+    window.openLevelStatsMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("levelStatsMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeLevelStatsMenu = () => { menuOpen = false; document.getElementById("levelStatsMenu").style.display = "none"; };
+    window.closeUpgradeMenu = () => { menuOpen = false; document.getElementById("upgradeMenu").style.display = "none"; };
+    window.openQuestMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("questMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeQuestMenu = () => { menuOpen = false; document.getElementById("questMenu").style.display = "none"; };
+    window.openDepotMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("depotMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeDepotMenu = () => { menuOpen = false; document.getElementById("depotMenu").style.display = "none"; };
+    window.openOreDepotMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("oreDepotMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeOreDepotMenu = () => { menuOpen = false; document.getElementById("oreDepotMenu").style.display = "none"; };
+    window.openExchangeDepotMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("exchangeDepotMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeExchangeDepotMenu = () => { menuOpen = false; document.getElementById("exchangeDepotMenu").style.display = "none"; };
+    window.closeLevelUpModal = () => { isLevelUpActive = false; document.getElementById("levelUpModal").style.display = "none"; };
+    window.openSettingsMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("settingsMenu").style.display = "flex"; };
+    window.closeSettingsMenu = () => { menuOpen = false; document.getElementById("settingsMenu").style.display = "none"; };
+    window.openClothingMenu = () => { if (isDead) return; menuOpen = true; document.getElementById("clothingMenu").style.display = "flex"; updateUISidebar(); };
+    window.closeClothingMenu = () => { menuOpen = false; document.getElementById("clothingMenu").style.display = "none"; };
+}
+
+function buyUpgrade(type) {
+    if (type === 'axe') {
+        let cost = player.axeLvl * 100;
+        if (player.coins >= cost) { player.coins -= cost; player.axeLvl++; awardXPEngine(30 * (player.axeLvl - 1)); playSound(523.25, 0.2, 'sine', 0.15); }
+    } else if (type === 'speed') {
+        let cost = player.speedLvl * 50;
+        if (player.coins >= cost) { player.coins -= cost; player.speedLvl++; player.moveSpeed += 0.03; awardXPEngine(20); playSound(523.25, 0.2, 'sine', 0.15); }
+    } else if (type === 'storage') {
+        let cost = player.storageLvl * 250;
+        if (player.coins >= cost) { player.coins -= cost; player.storageLvl++; awardXPEngine(25); playSound(523.25, 0.2, 'sine', 0.15); }
+    } else if (type === 'pickaxe') {
+        let cost = player.pickaxeLvl > 0 ? (player.pickaxeLvl * 1500) : 1500;
+        if (player.coins >= cost) { player.coins -= cost; player.pickaxeLvl++; awardXPEngine(player.pickaxeLvl === 1 ? 120 : 60 * player.pickaxeLvl); playSound(659.25, 0.3, 'sine', 0.15); }
+    }
+    updateUISidebar();
+}
+
+function buyFood(foodType) {
+    if (foodType === 'apple' && player.coins >= 20) {
+        player.coins -= 20; player.health = Math.min(player.maxHealth, player.health + 20);
+        createFloatingText("+20 HP Eater! 🍎", player.x, player.y - 20, '#27ae60'); playSound(523.25, 0.15, 'sine', 0.12);
+    } else if (foodType === 'steak' && player.coins >= 50) {
+        player.coins -= 50; player.health = Math.min(player.maxHealth, player.health + 60);
+        createFloatingText("+60 HP Eater! 🥩", player.x, player.y - 20, '#27ae60'); playSound(587.33, 0.2, 'sine', 0.12);
+    }
+    updateUISidebar();
+}
+
+function buyShirt(color, diamondCost) {
+    if (player.ownedShirts.includes(color)) { player.shirtColor = color; playSound(440, 0.1, 'sine', 0.1); }
+    else if (player.diamonds >= diamondCost) { player.diamonds -= diamondCost; player.ownedShirts.push(color); player.shirtColor = color; playSound(523.25, 0.2, 'triangle', 0.15); }
+    updateUISidebar();
+}
+
+function generateNewQuest() {
+    let raw = questPool[Math.floor(Math.random() * questPool.length)];
+    currentQuest = { ...raw, progress: 0 };
+}
+
+function claimQuestReward() {
+    if (currentQuest && currentQuest.progress >= currentQuest.target) {
+        player.coins += currentQuest.rewardCoins; awardXPEngine(currentQuest.rewardXp);
+        createFloatingText("Quest Cleared! 🎉", player.x, player.y - 30, '#f1c40f');
+        generateNewQuest(); updateUISidebar();
+    }
+}
+
+function updateAndRenderLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    if (currentGameState === STATE_TITLE) {
+        ctx.fillStyle = "#2c3e50"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f1c40f"; ctx.font = "bold 44px 'Courier New'"; ctx.textAlign = "center";
+        ctx.fillText("LUMERAXE", 400, 240);
+        
+        flashTimer++;
+        if (Math.floor(flashTimer / 30) % 2 === 0) {
+            ctx.fillStyle = "#ffffff"; ctx.font = "20px 'Courier New'";
+            ctx.fillText("PRESS ANY KEY OR TAP ACTION TO START", 400, 360);
+        }
+        ctx.fillStyle = "#bdc3c7"; ctx.font = "14px 'Courier New'";
+        ctx.fillText("Controls: WASD/Arrows to Move | Space/E or Action Button to Interact", 400, 500);
+        requestAnimationFrame(updateAndRenderLoop);
+        return;
+    }
+
+    if (!menuOpen && !isDead) {
+        let dx = 0; let dy = 0;
+        if (keys['w'] || keys['arrowup']) { dy = -1; player.dir = 'up'; }
+        if (keys['s'] || keys['arrowdown']) { dy = 1; player.dir = 'down'; }
+        if (keys['a'] || keys['arrowleft']) { dx = -1; player.dir = 'left'; }
+        if (keys['d'] || keys['arrowright']) { dx = 1; player.dir = 'right'; }
+
+        if (joystickActive) {
+            const mag = Math.sqrt(joystickMove.x*joystickMove.x + joystickMove.y*joystickMove.y);
+            if (mag > 5) {
+                dx = joystickMove.x / mag; dy = joystickMove.y / mag;
+                if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
+                else player.dir = dy > 0 ? 'down' : 'up';
+            }
+        }
+
+        if (dx !== 0 || dy !== 0) {
+            player.moving = true;
+            player.x += dx * player.moveSpeed; 
+            player.y += dy * player.moveSpeed;
+            loadAndGenerateChunksAroundPlayer();
+
+            player.animTimer++;
+            if (player.animTimer > 8) {
+                player.animFrame = player.animFrame === 0 ? 1 : 0;
+                player.animTimer = 0;
+            }
+        } else {
+            player.moving = false; player.animFrame = 0;
+        }
+
+        if (player.toolSwingTimer > 0) player.toolSwingTimer--;
+    }
+
+    camera.x = player.x - canvas.width / 2 + player.w / 2;
+    camera.y = player.y - canvas.height / 2 + player.h / 2;
+
+    ctx.save(); ctx.translate(-camera.x, -camera.y);
+
+    let startCamChunk = getChunkCoords(camera.x - CHUNK_SIZE/2, camera.y - CHUNK_SIZE/2);
+    let endCamChunk = getChunkCoords(camera.x + canvas.width + CHUNK_SIZE/2, camera.y + canvas.height + CHUNK_SIZE/2);
+
+    for (let cx = startCamChunk.cx; cx <= endCamChunk.cx; cx++) {
+        for (let cy = startCamChunk.cy; cy <= endCamChunk.cy; cy++) {
+            let chunk = chunks[`${cx},${cy}`];
+            if (!chunk) continue;
+
+            if (chunk.biome === 'forest') ctx.fillStyle = "#2ecc71";
+            else if (chunk.biome === 'autumn') ctx.fillStyle = "#e67e22";
+            else if (chunk.biome === 'desert') ctx.fillStyle = "#f1c40f";
+            ctx.fillRect(cx * CHUNK_SIZE, cy * CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);
+
+            for (let res of chunk.resources) {
+                if (res.type === 'normalWood') { ctx.fillStyle = "#27ae60"; ctx.beginPath(); ctx.arc(res.x + 20, res.y + 15, 18, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#8e44ad"; ctx.fillRect(res.x+16, res.y+25, 8, 15); }
+                else if (res.type === 'autumnWood') { ctx.fillStyle = "#d35400"; ctx.beginPath(); ctx.arc(res.x + 20, res.y + 15, 18, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#a04000"; ctx.fillRect(res.x+16, res.y+25, 8, 15); }
+                else if (res.type === 'palmWood') { ctx.fillStyle = "#f39c12"; ctx.fillRect(res.x+16, res.y+10, 8, 30); ctx.fillStyle = "#2c3e50"; ctx.fillRect(res.x+5, res.y+5, 30, 8); }
+                else if (res.type === 'stone') { ctx.fillStyle = "#7f8c8d"; ctx.beginPath(); ctx.arc(res.x + 20, res.y + 25, 16, 0, Math.PI*2); ctx.fill(); }
+                else if (res.type === 'ironOre') { 
+                    ctx.fillStyle = "#5d6d7e"; ctx.beginPath(); ctx.arc(res.x + 20, res.y + 25, 17, 0, Math.PI*2); ctx.fill(); 
+                    ctx.fillStyle = "#d5dbdb"; ctx.fillRect(res.x + 12, res.y + 16, 6, 6); ctx.fillRect(res.x + 24, res.y + 24, 7, 5);
+                    ctx.fillStyle = "#a6acaf"; ctx.fillRect(res.x + 15, res.y + 28, 5, 5);
+                }
+                else if (res.type === 'diamondVein') { 
+                    // CUSTOM SPRITE LAYOUT FOR THE DYNAMIC DIAMOND VEINS
+                    ctx.fillStyle = "#34495e"; ctx.beginPath(); ctx.arc(res.x + 20, res.y + 25, 18, 0, Math.PI*2); ctx.fill(); 
+                    ctx.fillStyle = "#00ced1"; 
+                    ctx.beginPath(); ctx.moveTo(res.x + 20, res.y + 12); ctx.lineTo(res.x + 26, res.y + 20); ctx.lineTo(res.x + 20, res.y + 28); ctx.lineTo(res.x + 14, res.y + 20); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = "#00ffcc"; ctx.fillRect(res.x + 10, res.y + 26, 4, 4); ctx.fillRect(res.x + 26, res.y + 14, 5, 5);
+                    ctx.fillStyle = "#dfe6e9"; ctx.fillRect(res.x + 18, res.y + 16, 3, 3);
+                }
+                else if (res.type === 'bones') { ctx.fillStyle = "#ecf0f1"; ctx.fillRect(res.x+10, res.y+15, 20, 10); ctx.fillRect(res.x+15, res.y+10, 10, 20); }
+
+                if (res.hp < res.maxHp) {
+                    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(res.x, res.y - 8, 40, 5);
+                    ctx.fillStyle = "#e74c3c"; ctx.fillRect(res.x, res.y - 8, Math.max(0, (res.hp / res.maxHp)) * 40, 5);
+                }
+            }
+        }
+    }
+
+    ctx.fillStyle = "#d5dbdb"; 
+    ctx.fillRect(60, 140, 620, 30);
+    ctx.fillStyle = "#b2babb";
+    for (let gx = 70; gx < 670; gx += 24) {
+        ctx.fillRect(gx + (gx%4), 145 + (gx%8), 4, 4);
+        ctx.fillRect(gx + 8 - (gx%3), 158 - (gx%5), 3, 3);
+    }
+
+    let dx = staticTradingDepot.x; let dy = staticTradingDepot.y;
+    let dw = staticTradingDepot.w; let dh = staticTradingDepot.h;
+    ctx.fillStyle = "#873600"; ctx.fillRect(dx, dy + 30, dw, dh - 30);
+    ctx.fillStyle = "#3e2723"; ctx.fillRect(dx + dw/2 - 16, dy + dh - 35, 32, 35);
+    ctx.fillStyle = "#ba4a00"; ctx.beginPath(); ctx.moveTo(dx - 12, dy + 32); ctx.lineTo(dx + dw/2, dy - 12); ctx.lineTo(dx + dw + 12, dy + 32); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px Arial"; ctx.textAlign = "center";
+    ctx.fillText("WOOD & STONE DEPOT", dx + dw/2, dy - 20);
+
+    let odx = staticOreDepot.x; let ody = staticOreDepot.y;
+    let odw = staticOreDepot.w; let odh = staticOreDepot.h;
+    ctx.fillStyle = "#515a5a"; ctx.fillRect(odx, ody + 20, odw, odh - 20); 
+    ctx.fillStyle = "#1c2833"; ctx.fillRect(odx + 20, ody + 35, odw - 40, odh - 35); 
+    ctx.fillStyle = "#5e2f0d";
+    ctx.fillRect(odx + 12, ody + 25, 10, odh - 25);
+    ctx.fillRect(odx + odw - 22, ody + 25, 10, odh - 25);
+    ctx.fillRect(odx + 8, ody + 25, odw - 16, 12);
+    ctx.fillStyle = "#7f8c8d";
+    ctx.fillRect(odx + 30, ody + odh - 6, odw - 60, 3);
+    ctx.fillStyle = "#00ffcc"; ctx.font = "bold 11px Arial"; ctx.textAlign = "center";
+    ctx.fillText("MINERALS & ORE DEPOT", odx + odw/2, ody - 20);
+
+    let edx = staticExchangeDepot.x; let edy = staticExchangeDepot.y;
+    let edw = staticExchangeDepot.w; let edh = staticExchangeDepot.h;
+    ctx.fillStyle = "#2c3e50"; ctx.fillRect(edx, edy + 20, edw, edh - 20);
+    ctx.fillStyle = "rgba(0, 206, 201, 0.3)"; ctx.fillRect(edx + 15, edy + 35, edw - 30, 30); 
+    ctx.fillStyle = "#00cec9"; ctx.fillRect(edx + 10, edy + 20, edw - 20, 6); 
+    ctx.fillStyle = "#1a252f"; ctx.fillRect(edx + edw/2 - 14, edy + edh - 30, 28, 30); 
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px Arial"; ctx.textAlign = "center";
+    ctx.fillText("EXCHANGE DEPOT", edx + edw/2, edy - 20);
+
+    let walkY = (player.moving && player.animFrame === 1) ? 3 : 0;
+    ctx.fillStyle = "#4a2711"; ctx.fillRect(player.x + 4, player.y + 44 - walkY, 11, 6); ctx.fillRect(player.x + 21, player.y + 44 + walkY, 11, 6);
+    ctx.fillStyle = "#1b3a4b"; ctx.fillRect(player.x + 4, player.y + 26, 28, 18);
+    ctx.fillStyle = shirtColorMap[player.shirtColor] || '#c0392b'; ctx.fillRect(player.x + 2, player.y + 12, 32, 14);
+
+    if (player.dir === 'left') {
+        ctx.fillRect(player.x - 2, player.y + 14, 6, 10); ctx.fillStyle = "#f3c192"; ctx.fillRect(player.x - 2, player.y + 22, 5, 4);
+    } else if (player.dir === 'right') {
+        ctx.fillStyle = shirtColorMap[player.shirtColor] || '#c0392b'; ctx.fillRect(player.x + 32, player.y + 14, 6, 10);
+        ctx.fillStyle = "#f3c192"; ctx.fillRect(player.x + 33, player.y + 22, 5, 4);
+    } else {
+        ctx.fillRect(player.x - 1, player.y + 14, 5, 10); ctx.fillRect(player.x + 32, player.y + 14, 5, 10);
+        ctx.fillStyle = "#f3c192"; ctx.fillRect(player.x - 1, player.y + 22, 4, 4); ctx.fillRect(player.x + 33, player.y + 22, 4, 4);
+    }
+
+    ctx.fillStyle = "#f3c192"; ctx.fillRect(player.x + 6, player.y, 24, 13);
+    ctx.fillStyle = "#2c3e50"; 
+    if (player.dir === 'down') {
+        ctx.fillRect(player.x + 6, player.y + 8, 24, 6); ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 9, player.y + 3, 3, 3); ctx.fillRect(player.x + 23, player.y + 3, 3, 3);
+        ctx.fillStyle = "#0000 black"; ctx.fillRect(player.x + 10, player.y + 3, 2, 2); ctx.fillRect(player.x + 24, player.y + 3, 2, 2);
+    } else if (player.dir === 'left') {
+        ctx.fillRect(player.x + 5, player.y + 7, 8, 7); ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 7, player.y + 3, 3, 3);
+        ctx.fillStyle = "#000000"; ctx.fillRect(player.x + 7, player.y + 3, 2, 2);
+    } else if (player.dir === 'right') {
+        ctx.fillRect(player.x + 23, player.y + 7, 8, 7); ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 25, player.y + 3, 3, 3);
+        ctx.fillStyle = "#000000"; ctx.fillRect(player.x + 26, player.y + 3, 2, 2);
+    } else if (player.dir === 'up') { ctx.fillRect(player.x + 6, player.y, 24, 5); }
+
+    ctx.fillStyle = player.shirtColor === 'gold' ? "#b7950b" : "#d35400"; ctx.fillRect(player.x + 4, player.y - 4, 28, 5); ctx.fillRect(player.x + 10, player.y - 8, 16, 5); 
+
+    if (player.toolSwingTimer > 0) {
+        ctx.save(); let px = player.x + player.w / 2; let py = player.y + player.h / 2;
+        let startAngle = 0; let endAngle = 0;
+        if (player.dir === 'right') { px += 14; py += 4; startAngle = -Math.PI * 0.4; endAngle = Math.PI * 0.3; } 
+        else if (player.dir === 'left') { px -= 14; py += 4; startAngle = Math.PI * 1.4; endAngle = Math.PI * 0.7; } 
+        else if (player.dir === 'up') { py -= 16; startAngle = -Math.PI * 0.9; endAngle = -Math.PI * 0.1; } 
+        else if (player.dir === 'down') { py += 20; startAngle = Math.PI * 0.1; endAngle = Math.PI * 0.9; }
+
+        ctx.translate(px, py); let step = (14 - player.toolSwingTimer) / 14; let currentAngle = startAngle + (endAngle - startAngle) * step;
+        ctx.rotate(currentAngle); ctx.globalAlpha = 1.0 - step;
+        ctx.strokeStyle = "#795548"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -16); ctx.stroke();
+
+        if (player.toolSwingType === 'axe') {
+            ctx.fillStyle = player.axeLvl <= 3 ? "#bdc3c7" : player.axeLvl <= 6 ? "#3498db" : player.axeLvl <= 9 ? "#9b59b6" : "#e74c3c";
+            ctx.fillRect(-12, -18, 12, 6);
+        } else {
+            ctx.fillStyle = player.pickaxeLvl <= 2 ? "#7f8c8d" : player.pickaxeLvl <= 4 ? "#3498db" : player.pickaxeLvl <= 7 ? "#9b59b6" : "#f1c40f";
+            ctx.fillRect(-14, -18, 28, 4);
+        }
+        ctx.restore(); ctx.globalAlpha = 1.0; 
+    }
+
+    if (isBagFull() && !isDead) {
+        let centerTargetX = 360; 
+        let centerTargetY = 130; 
+        let pCenterX = player.x + player.w / 2;
+        let pCenterY = player.y + player.h / 2;
+        
+        let targetAngle = Math.atan2(centerTargetY - pCenterY, centerTargetX - pCenterX);
+        
+        ctx.save();
+        ctx.translate(player.x + player.w / 2, player.y - 25);
+        ctx.rotate(targetAngle);
+        
+        if (Math.floor(flashTimer / 10) % 2 === 0) {
+            ctx.fillStyle = "#f1c40f";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(25, 0);
+            ctx.lineTo(10, -10);
+            ctx.lineTo(10, -4);
+            ctx.lineTo(-5, -4);
+            ctx.lineTo(-5, 4);
+            ctx.lineTo(10, 4);
+            ctx.lineTo(10, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        let ft = floatingTexts[i]; ctx.fillStyle = ft.color; ctx.font = "bold 14px 'Courier New'"; ctx.textAlign = "center";
+        ctx.fillText(ft.txt, ft.x, ft.y); ft.y -= 0.5; ft.timer--;
+        if (ft.timer <= 0) floatingTexts.splice(i, 1);
+    }
+    ctx.restore(); 
+
+    if (isBagFull() && !isDead) {
+        flashTimer++;
+        if (Math.floor(flashTimer / 15) % 2 === 0) {
+            ctx.fillStyle = "#f1c40f"; ctx.font = "bold 14px 'Courier New'"; ctx.textAlign = "center";
+            ctx.fillText("BAG FULL! FOLLOW ARROW TO DEPOT BUILDINGS", canvas.width / 2, canvas.height / 2 + 50);
+        }
+    }
+    requestAnimationFrame(updateAndRenderLoop);
+}
+
+requestAnimationFrame(updateAndRenderLoop);
+</script>
+</body>
+</html>
